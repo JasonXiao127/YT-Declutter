@@ -12,7 +12,7 @@
     --row-border: #f0f0f0;
     --divider: #e5e5e5;
     --accent: #065fd4;
-    --accent-focus: rgba(6, 95, 212, 0.3);
+    --accent-focus: #065fd4;
     --slider-off: #8a8a8a;
     --knob: #ffffff;
     --input-bg: #f2f2f2;
@@ -27,7 +27,7 @@
         --row-border: #272727;
         --divider: #303030;
         --accent: #3ea6ff;
-        --accent-focus: rgba(62, 166, 255, 0.35);
+        --accent-focus: #3ea6ff;
         --slider-off: #7a7a7a;
         --knob: #ffffff;
         --input-bg: #272727;

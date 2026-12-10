@@ -270,6 +270,9 @@
     function persist() {
         // Never persist pre-load defaults over real stored values.
         if (!loaded) return;
+        // Broken/partial features.js: states would be {} and writing it
+        // would erase every saved toggle. Writers stay off in that state.
+        if (!TOGGLE_FEATURES.length) return;
         // Storage fallback: the stored values were never read. Keep edits in
         // memory and let the late real read merge them; writing now would
         // replace every saved setting with the defaults snapshot.
@@ -322,6 +325,9 @@
     function persistAll() {
         if (!loaded) return;
         if (fallbackActive) return;
+        // See persist(): never overwrite stored states from a popup whose
+        // toggle definitions failed to load.
+        if (!TOGGLE_FEATURES.length) return;
         const api = getApi();
         if (!api) return;
         savedAfterLoad = true;
