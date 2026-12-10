@@ -96,8 +96,6 @@ globalThis.YT_DCLTR_FEATURES = [
             'ytd-rich-item-renderer:has(ytd-post-renderer)',
             'grid-shelf-view-model:has(ytd-post-renderer)',
             'ytd-search ytd-shelf-renderer:has(ytd-post-renderer)',
-            'ytd-post-renderer',
-            'ytd-backstage-post-renderer',
             'yt-tab-shape[tab-title="posts" i]',
             'yt-flexible-actions-view-model button-view-model:has(a[aria-label="community" i])'
         ]
@@ -422,7 +420,7 @@ globalThis.YT_DCLTR_FEATURES = [
             '#below yt-button-view-model:has(button[aria-label="Ask" i])',
             '#flexible-item-buttons yt-button-view-model:has(button[aria-label="Ask" i])',
             'yt-video-description-youchat-section-view-model',
-            'yt-player-quick-action-buttons:has(.you-chat-entrypoint-button)',
+            'yt-player-quick-action-buttons .you-chat-entrypoint-button',
             '.ytp-fullscreen-quick-actions .you-chat-entrypoint-button'
         ]
     },
@@ -495,8 +493,6 @@ globalThis.YT_DCLTR_FEATURES = [
             '#guide-content ytd-guide-section-renderer:has(a[href*="youtubekids.com"])',
             '#guide-content ytd-guide-section-renderer:has(a[href^="/labs"])',
             '#guide-content ytd-guide-section-renderer:has(a[href="/reporthistory"])',
-            '#guide-content ytd-guide-section-renderer:has(a[href*="/channel/UC-9-kyTW8ZkZNDHQJ6FgpwQ"])',
-            '#guide-content ytd-guide-section-renderer:has(a[href*="/channel/UC4R8DWoMoI7CAwX8_LjQHig"])',
             '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/you"]):not(:has(a[href^="/feed/subscriptions"]))',
             '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/history"]):not(:has(a[href^="/feed/subscriptions"]))',
             '#guide-content ytd-guide-section-renderer > #items > ytd-guide-entry-renderer:not(#expander-item):not(#collapser-item):not(:has(a[href^="/feed/subscriptions"])):not(:has(a[href^="/feed/channels"])):not(:has(a[href^="/@"])):not(:has(a[href*="/channel/"])):not(:has(a[href*="/c/"])):not(:has(a[href*="/user/"]))',

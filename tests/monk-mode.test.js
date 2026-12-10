@@ -177,10 +177,12 @@ describe('monk mode content guards', () => {
     assert.ok(sels.includes('a[href^="/feed/subscriptions"]'), 'must reference the subs entry');
     assert.ok(sels.includes('a[href^="/@"]'), 'must keep @-channels');
     assert.ok(sels.includes('ytd-mini-guide-entry-renderer'), 'mini rail must collapse to subs');
-    // Explore leaks channel links (Music/Live are /channel/ URLs), so the
-    // section needs explicit killers beyond the keep-list.
+    // Explore dies via its storefront link. Per-channel section killers are
+    // forbidden: they match ANY section containing that channel, including
+    // the Subscriptions section this feature exists to keep.
     assert.ok(sels.includes('/feed/storefront'), 'Explore section must die explicitly');
-    assert.ok(sels.includes('UC-9-kyTW8ZkZNDHQJ6FgpwQ'), 'Explore Music entry must die explicitly');
+    assert.ok(!sels.includes('UC-9-kyTW8ZkZNDHQJ6FgpwQ'), 'no channel-ID section killers (would hide Subscriptions)');
+    assert.ok(!sels.includes('UC4R8DWoMoI7CAwX8_LjQHig'), 'no channel-ID section killers (would hide Subscriptions)');
   });
 });
 

@@ -71,7 +71,10 @@ describe('modern YouTube selectors', () => {
     assert.equal(defaults.community_posts, true);
     assert.ok(selectors.includes('ytd-rich-section-renderer:has(ytd-post-renderer)'));
     assert.ok(selectors.includes('grid-shelf-view-model:has(ytd-post-renderer)'));
-    assert.ok(selectors.includes('ytd-post-renderer'));
+    // Bare renderer rules would blank a direct /post/<id> page (the whole
+    // post is one renderer there); feed/tab containers must cover instead.
+    assert.ok(!selectors.includes('ytd-post-renderer'), 'no bare post renderer (blanks /post/ pages)');
+    assert.ok(!selectors.includes('ytd-backstage-post-renderer'), 'no bare backstage renderer');
     assert.ok(selectors.includes('yt-tab-shape[tab-title="posts" i]'));
     assert.ok(selectors.some((s) => s.includes('a[aria-label="community" i]')));
   });
@@ -99,6 +102,10 @@ describe('modern YouTube selectors', () => {
     assert.ok(selectors.includes('yt-video-description-youchat-section-view-model'));
     assert.ok(selectors.some((s) => s.includes('button[aria-label="Ask" i]')));
     assert.ok(selectors.some((s) => s.includes('you-chat-entrypoint-button')));
+    // The quick-action bar also holds Like/Dislike/Share: hide only the
+    // YouChat entrypoint inside it, never the bar container itself.
+    assert.ok(!selectors.includes('yt-player-quick-action-buttons:has(.you-chat-entrypoint-button)'), 'must not hide the whole quick-action bar');
+    assert.ok(selectors.includes('yt-player-quick-action-buttons .you-chat-entrypoint-button'));
   });
 
   it('hides related-video filter chips with Category Chips', () => {

@@ -295,10 +295,19 @@
         } catch (err) { /* ignore */ }
     }
 
+    // /live/<id> is a watch-like player route (same treatment as
+    // quality-main.js isWatchOrEmbed); autoplay controls live there too.
+    function isAutoplayWatchPage() {
+        try {
+            const path = location.pathname || '';
+            return path.startsWith('/watch') || path.startsWith('/live/');
+        } catch (err) { return false; }
+    }
+
     function ensureAutoplayOff() {
         if (!isAutoplayOffEnabled()) return;
         try {
-            if (!location.pathname.startsWith('/watch')) return;
+            if (!isAutoplayWatchPage()) return;
             const btn = autoplayOuterButton();
             if (!btn || typeof btn.click !== 'function') return;
             if (autoplayCheckedState() === 'true') {
@@ -312,8 +321,13 @@
         if (isAutoplayOffEnabled()) return;
         if (!autoplayRestorePending()) return;
         try {
-            if (!location.pathname.startsWith('/watch')) return;
-            if (autoplayCheckedState() !== 'false') {
+            if (!isAutoplayWatchPage()) return;
+            const checked = autoplayCheckedState();
+            // Toggle absent/unknown (player rebuilding): keep the restore
+            // intent and let a later tick retry. Only a confirmed 'true'
+            // means autoplay is already back on and the flag is spent.
+            if (checked === null) return;
+            if (checked !== 'false') {
                 clearAutoplayRestore();
                 return;
             }
@@ -549,7 +563,10 @@
             if (!root) return;
             shortsPauseObserver = new MutationObserver((mutations) => {
                 try {
-                    if (!cachedStates || !cachedStates['shorts']) return;
+                    // Effective (Monk-layered) state, not raw saved state:
+                    // Monk forces shorts on even when the saved toggle is off.
+                    const eff = effectiveStates();
+                    if (!eff || !eff['shorts']) return;
                     for (const mutation of mutations) {
                         if (!mutation.addedNodes || mutation.addedNodes.length === 0) continue;
                         for (const node of mutation.addedNodes) {
@@ -604,11 +621,6 @@
                 }
             }
             if (needsFullRescan) scanAndRewrite(document);
-        } catch (err) { /* ignore */ }
-        // Newly added Shorts players arrive hidden (CSS) but keep playing
-        // audio: pause them whenever hiding is on.
-        try {
-            if (effectiveStates()['shorts']) pauseHiddenShortsVideos(effectiveStates());
         } catch (err) { /* ignore */ }
         if (pendingRewriteNodes.length > 0) {
             // More work remains: schedule a follow-up flush.
@@ -744,6 +756,14 @@
     try {
         document.addEventListener('auxclick', onCaptureAuxClick, true);
     } catch (err) { /* auxclick unavailable */ }
+    // A hidden Shorts <video> inserted before playback starts (or reused
+    // for the next Short) slips past the insertion observer while paused.
+    // Pause on `play` too so hidden Shorts never leak audio.
+    try {
+        document.addEventListener('play', (event) => {
+            try { pauseNewShortsVideos(event.target); } catch (err) { /* ignore */ }
+        }, true);
+    } catch (err) { /* ignore */ }
 
     // YouTube SPA events fire on `document`; `popstate` fires on `window`.
     // yt-navigate-start fires before the URL commits, so only listen to
@@ -768,15 +788,6 @@
     try {
         setInterval(syncAutoplay, 1000);
     } catch (err) { /* ignore */ }
-
-    for (const eventName of NAV_EVENTS) {
-        document.addEventListener(eventName, () => {
-            try {
-                applyHiding(effectiveStates());
-            } catch (err) { /* ignore */ }
-            syncMonkBehaviors();
-        });
-    }
 
     const storageArea = getStorageArea();
     if (storageArea) {

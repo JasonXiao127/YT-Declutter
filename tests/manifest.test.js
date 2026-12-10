@@ -30,7 +30,7 @@ describe('manifest', () => {
 
   it('pins scope, timing, and permissions on both entries', () => {
     for (const entry of manifest.content_scripts) {
-      assert.deepEqual(entry.exclude_matches, ['*://music.youtube.com/*'], 'music exclusion required');
+      assert.deepEqual(entry.exclude_matches, ['*://music.youtube.com/*', '*://studio.youtube.com/*', '*://tv.youtube.com/*'], 'music/studio/tv exclusions required');
       assert.equal(entry.run_at, 'document_start');
     }
     assert.deepEqual(manifest.permissions, ['storage']);
