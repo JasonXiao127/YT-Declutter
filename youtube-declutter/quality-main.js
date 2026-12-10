@@ -46,7 +46,7 @@
     var HEIGHT = (QCORE && QCORE.HEIGHT && typeof QCORE.HEIGHT === 'object') ? QCORE.HEIGHT
         : { highres: 4320, hd4320: 4320, hd2880: 2880, hd2160: 2160, hd1440: 1440, hd1080: 1080, hd720: 720, large: 480, medium: 360, small: 240, tiny: 144 };
     var PREMIUM_RE = (QCORE && QCORE.PREMIUM_RE instanceof RegExp) ? QCORE.PREMIUM_RE
-        : /\d{3,4}p?\s*(premium|enhanced)/i;
+        : /\d{3,4}p?\d{0,3}\s*(premium|enhanced)/i;
 
     var POLL_MS = 500;
     var MAX_TICKS = 30; // ~15s window for normal waits
@@ -206,15 +206,18 @@
             } catch (err) { /* fall through */ }
         }
         var normLevels = levels.map(normalizeLevel);
-        if (target === 'highest') return normalizeLevel(levels[0]);
+        // Return the raw offered token (see quality-core.js): 'highres'
+        // normalizes to 'hd4320', which may not be in levels at all.
+        if (target === 'highest') return levels[0];
         var normTarget = normalizeLevel(target);
         var idx = ORDER.indexOf(normTarget);
-        if (idx === -1) return normalizeLevel(levels[0]);
+        if (idx === -1) return levels[0];
         for (var i = idx; i < ORDER.length; i++) {
-            if (normLevels.indexOf(ORDER[i]) !== -1) return ORDER[i];
+            var at = normLevels.indexOf(ORDER[i]);
+            if (at !== -1) return levels[at];
         }
         // Nothing at or below target: fall back to lowest available.
-        return normalizeLevel(levels[levels.length - 1]);
+        return levels[levels.length - 1];
     }
 
     function findPremiumLabel(qualityData, resolved) {
@@ -523,8 +526,8 @@
                             // Menu failed: fall back to standard API level once.
                             try {
                                 if (typeof freshPlayer.setPlaybackQualityRange === 'function') freshPlayer.setPlaybackQualityRange(attemptResolved);
-                                freshPlayer.setPlaybackQuality(attemptResolved);
-                            } catch (err) { /* ignore */ }
+                            } catch (err) { /* ignore: try the primary setter anyway */ }
+                            try { freshPlayer.setPlaybackQuality(attemptResolved); } catch (err) { /* ignore */ }
                             enforcedGen = gen;
                             stopPoll();
                         }
@@ -551,8 +554,8 @@
                         } catch (err) { /* keep freshPlayer2 */ }
                         try {
                             if (typeof freshPlayer2.setPlaybackQualityRange === 'function') freshPlayer2.setPlaybackQualityRange(attemptResolved);
-                            freshPlayer2.setPlaybackQuality(attemptResolved);
-                        } catch (err) { /* ignore */ }
+                        } catch (err) { /* ignore: try the primary setter anyway */ }
+                        try { freshPlayer2.setPlaybackQuality(attemptResolved); } catch (err) { /* ignore */ }
                         enforcedGen = gen;
                         stopPoll();
                     });
@@ -561,8 +564,12 @@
             }
         }
 
+        // Separate tries: a throwing range call must not block the primary
+        // setter (and vice versa).
         try {
             if (typeof player.setPlaybackQualityRange === 'function') player.setPlaybackQualityRange(resolved);
+        } catch (err) { /* ignore: try the primary setter anyway */ }
+        try {
             player.setPlaybackQuality(resolved);
         } catch (err) {
             return 'wait';

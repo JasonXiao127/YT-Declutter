@@ -60,6 +60,9 @@ describe('resolveTarget', () => {
     ['hd4320', ['hd2160', 'hd1080'], 'hd2160', 'unavailable 8K falls back to 4K'],
     ['hd1080', ['hd4320', 'hd2160'], 'hd2160', 'nothing below target takes lowest available'],
     ['hd1080', ['highres', 'hd1080', 'hd720'], 'hd1080', 'literal highres handled via alias'],
+    ['highest', ['highres', 'hd2160', 'hd1080'], 'highres', 'highest returns the raw offered 8K alias, not hd4320'],
+    ['hd4320', ['highres', 'hd2160', 'hd1080'], 'highres', '8K target returns the raw offered alias'],
+    ['hd4320', ['hd4320', 'hd2160'], 'hd4320', '8K target keeps the literal hd4320 when offered'],
     ['bogus', ['hd720', 'large'], 'hd720', 'unknown target takes top level'],
     ['hd1080', ['hd5760', 'hd1080'], 'hd1080', 'unknown-above-target ignored'],
   ];
@@ -85,6 +88,13 @@ describe('findPremiumLabel', () => {
     for (const label of ['1080p Premium', '1080p Enhanced bitrate', '1080p Premium – Enhanced bitrate']) {
       const qd = [...std, { quality: 'hd1080', qualityLabel: label, isPlayable: true }];
       assert.equal(core.findPremiumLabel(qd, 'hd1080'), label);
+    }
+  });
+
+  it('resolves FPS-suffixed premium labels', () => {
+    for (const [quality, label] of [['hd1080', '1080p60 Premium'], ['hd2160', '2160p60 Premium'], ['hd1440', '1440p60 Enhanced bitrate']]) {
+      const qd = [{ quality, qualityLabel: label, isPlayable: true }];
+      assert.equal(core.findPremiumLabel(qd, quality), label);
     }
   });
 

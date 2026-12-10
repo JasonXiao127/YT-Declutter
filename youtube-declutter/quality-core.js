@@ -26,7 +26,7 @@
     // allowlist above (which has no highres/hd2880 as settings).
     var ORDER = ['hd4320', 'hd2880', 'hd2160', 'hd1440', 'hd1080', 'hd720', 'large', 'medium', 'small', 'tiny'];
     var HEIGHT = { highres: 4320, hd4320: 4320, hd2880: 2880, hd2160: 2160, hd1440: 1440, hd1080: 1080, hd720: 720, large: 480, medium: 360, small: 240, tiny: 144 };
-    var PREMIUM_RE = /\d{3,4}p?\s*(premium|enhanced)/i;
+    var PREMIUM_RE = /\d{3,4}p?\d{0,3}\s*(premium|enhanced)/i;
 
     function sanitizeQuality(value) {
         return (typeof value === 'string' && QUALITY_VALUES.indexOf(value) !== -1)
@@ -42,15 +42,19 @@
 
     function resolveTarget(target, levels) {
         var normLevels = levels.map(normalizeLevel);
-        if (target === 'highest') return normalizeLevel(levels[0]);
+        // Return the raw token the player actually offered, never the
+        // normalized ORDER token: 'highres' (YouTube's 8K alias) normalizes
+        // to 'hd4320', which may not be in levels at all.
+        if (target === 'highest') return levels[0];
         var normTarget = normalizeLevel(target);
         var idx = ORDER.indexOf(normTarget);
-        if (idx === -1) return normalizeLevel(levels[0]);
+        if (idx === -1) return levels[0];
         for (var i = idx; i < ORDER.length; i++) {
-            if (normLevels.indexOf(ORDER[i]) !== -1) return ORDER[i];
+            var at = normLevels.indexOf(ORDER[i]);
+            if (at !== -1) return levels[at];
         }
         // Nothing at or below target: fall back to lowest available.
-        return normalizeLevel(levels[levels.length - 1]);
+        return levels[levels.length - 1];
     }
 
     function findPremiumLabel(qualityData, resolved) {
