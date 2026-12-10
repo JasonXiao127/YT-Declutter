@@ -126,6 +126,8 @@ describe('modern YouTube selectors', () => {
     assert.ok(merch.includes('#shopping-timely-shelf'));
     assert.ok(merch.includes('.ytp-suggested-action-badge'));
     assert.ok(merch.includes('.ytp-featured-product-price-when-promotion-text-enabled'));
+    // "Watch on YouTube / Buy" movie & show purchase card in the sidebar.
+    assert.ok(merch.includes('ytd-tvfilm-offer-module-renderer'));
     const extras = selectorsFor(features, 'description_extras');
     assert.ok(extras.includes('#below how-this-was-made-section-view-model'));
     assert.ok(extras.includes('#below yt-video-attributes-section-view-model'));

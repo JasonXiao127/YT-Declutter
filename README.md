@@ -54,7 +54,7 @@ Hide parts of YouTube you do not want. Pick what to hide. Changes apply at once.
 - **Playlist Queue Panel**: Hides the playlist queue above recommendations when a playlist is open. Opt-in.
 - **Player Overlays (End Screens, Paid Promotion)**: Hides end screens, paid promotion overlays, and reaction panels over the player.
 - **Video Actions (Download, Thanks, Hype, Clip)**: Hides the Download, Thanks, Hype, Clip, and purchase buttons under the video, plus the download menu item.
-- **Merch & Fundraiser Shelves**: Hides merch, shopping, in-player product promos, donation, and badge shelves around the video.
+- **Merch & Fundraiser Shelves**: Hides merch, shopping, in-player product promos, movie/show purchase offers ("Watch on YouTube" Buy cards), donation, and badge shelves around the video.
 - **AI Summaries (Video & Search)**: Hides the AI-generated summary box below the player and AI summaries in search results.
 - **Ask About This Video (AI)**: Hides the Ask button, Ask questions box, and YouChat entry points on the watch page.
 - **Description Extras (Chapters, Transcript)**: Hides chapters, transcript, infocards, the teaser carousel, auto-dub info, and the people-mentioned section.

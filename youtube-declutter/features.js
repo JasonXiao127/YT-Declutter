@@ -381,11 +381,12 @@ globalThis.YT_DCLTR_FEATURES = [
     {
         key: 'merch_and_fundraising',
         label: 'Merch & Fundraiser Shelves',
-        description: 'Merch, tickets, shopping shelves, in-player product promos, donation, and badge shelves around the video.',
-        keywords: 'merch fundraiser donation tickets shopping shelf store product promo live featured watch',
+        description: 'Merch, tickets, shopping shelves, in-player product promos, movie/show purchase offers, donation, and badge shelves around the video.',
+        keywords: 'merch fundraiser donation tickets shopping shelf store product promo live featured watch buy movie show offer',
         group: 'Watch Page',
         selectors: [
             'ytd-merch-shelf-renderer',
+            'ytd-tvfilm-offer-module-renderer',
             'ytd-structured-description-content-renderer #merch-shelf',
             'ytd-ticket-shelf-renderer',
             '#shopping-timely-shelf',
