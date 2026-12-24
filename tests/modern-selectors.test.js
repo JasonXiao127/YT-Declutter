@@ -141,4 +141,53 @@ describe('modern YouTube selectors', () => {
     assert.equal(monk.preset.most_relevant, true);
     assert.equal(monk.preset.watch_ask, true);
   });
+
+  it('never hides the merged 2026 guide section that holds Home and Subscriptions', () => {
+    const { features } = loadFeatures();
+    const guide = selectorsFor(features, 'guide_sections');
+    const subs = selectorsFor(features, 'sidebar_subs_only');
+    for (const s of guide) {
+      if (s.startsWith('ytd-guide-section-renderer:')) {
+        assert.ok(s.includes(':not(:has(a[href="/"]))'), `guide section rule must exclude the main section: ${s}`);
+        assert.ok(s.includes(':not(:has(a[href^="/feed/subscriptions"]))'), `guide section rule must exclude the main section: ${s}`);
+      }
+    }
+    for (const s of subs) {
+      if (s.includes('ytd-guide-section-renderer') && !s.includes('> #items >')) {
+        assert.ok(s.includes(':not(:has(a[href^="/feed/subscriptions"]))'), `sidebar section rule must keep the subscriptions section: ${s}`);
+      }
+    }
+    // The 2026 More from YouTube collapsible wrapper lives inside the main
+    // section, so it must be hidden as a wrapper rather than by section.
+    assert.ok(guide.some((s) => s.startsWith('ytd-guide-collapsible-section-entry-renderer:has(')));
+    assert.ok(subs.some((s) => s.startsWith('#guide-content ytd-guide-collapsible-section-entry-renderer:has(')));
+  });
+
+  it('hides in-feed ad wrappers instead of leaving empty grid cells', () => {
+    const { features } = loadFeatures();
+    const selectors = selectorsFor(features, 'ads_playables');
+    assert.ok(selectors.includes('ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)'));
+    assert.ok(selectors.includes('ytd-rich-item-renderer:has(> ytd-in-feed-ad-layout-renderer)'));
+  });
+
+  it('hides the 2026 channel banner and header Join/Community actions', () => {
+    const { features } = loadFeatures();
+    const extras = selectorsFor(features, 'channel_page_extras');
+    assert.ok(extras.includes('yt-video-banner-view-model'));
+    assert.ok(extras.includes('yt-image-banner-view-model'));
+    assert.ok(extras.includes('.ytPageHeaderViewModelVideoBannerSpacer'));
+    assert.ok(extras.includes('#page-header-banner-sizer'));
+    assert.ok(selectorsFor(features, 'join_button').some((s) => s.includes('button[aria-label*="join this channel" i]')));
+    assert.ok(selectorsFor(features, 'community_posts').some((s) => s.includes('yt-flexible-actions-view-model > div:has(a[aria-label="community" i])')));
+  });
+
+  it('covers button-view-model action buttons and is-news shelves', () => {
+    const { features } = loadFeatures();
+    const actions = selectorsFor(features, 'video_action_buttons');
+    assert.ok(actions.some((s) => s.startsWith('#below button-view-model:has(button[aria-label*="clip" i])')));
+    assert.ok(selectorsFor(features, 'watch_ask').some((s) => s.includes('button-view-model:has(button[aria-label="Ask" i])')));
+    const news = selectorsFor(features, 'top_news');
+    assert.ok(news.includes('ytd-rich-shelf-renderer[is-news]'));
+    assert.ok(news.includes('ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-news])'));
+  });
 });

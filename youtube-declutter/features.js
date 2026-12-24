@@ -80,7 +80,11 @@ globalThis.YT_DCLTR_FEATURES = [
         group: 'Home / Feed',
         selectors: [
             'ytd-rich-section-renderer:has(yt-formatted-string[title*="top news" i])',
-            'ytd-rich-section-renderer:has(yt-formatted-string[title*="breaking news" i])'
+            'ytd-rich-section-renderer:has(yt-formatted-string[title*="breaking news" i])',
+            'ytd-rich-section-renderer:has(#title[title*="top news" i])',
+            'ytd-rich-section-renderer:has(#title[title*="breaking news" i])',
+            'ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-news])',
+            'ytd-rich-shelf-renderer[is-news]'
         ]
     },
     {
@@ -92,12 +96,18 @@ globalThis.YT_DCLTR_FEATURES = [
         selectors: [
             'ytd-rich-section-renderer:has(ytd-post-renderer)',
             'ytd-rich-section-renderer:has(ytd-backstage-post-renderer)',
+            'ytd-rich-section-renderer:has(ytd-backstage-post-thread-renderer)',
             'ytd-rich-shelf-renderer:has(ytd-post-renderer)',
+            'ytd-rich-shelf-renderer:has(ytd-backstage-post-renderer)',
             'ytd-rich-item-renderer:has(ytd-post-renderer)',
+            'ytd-rich-item-renderer:has(ytd-backstage-post-renderer)',
             'grid-shelf-view-model:has(ytd-post-renderer)',
+            'grid-shelf-view-model:has(ytd-backstage-post-renderer)',
             'ytd-search ytd-shelf-renderer:has(ytd-post-renderer)',
+            'ytd-search ytd-shelf-renderer:has(ytd-backstage-post-renderer)',
             'yt-tab-shape[tab-title="posts" i]',
-            'yt-flexible-actions-view-model button-view-model:has(a[aria-label="community" i])'
+            'yt-flexible-actions-view-model button-view-model:has(a[aria-label="community" i])',
+            'yt-flexible-actions-view-model > div:has(a[aria-label="community" i])'
         ]
     },
     {
@@ -128,6 +138,9 @@ globalThis.YT_DCLTR_FEATURES = [
         keywords: 'ads playables games promo masthead nag blocker toast promoted companion banner',
         group: 'Home / Feed',
         selectors: [
+            'ytd-rich-item-renderer:has(> ytd-ad-slot-renderer)',
+            'ytd-rich-item-renderer:has(> ytd-in-feed-ad-layout-renderer)',
+            'ytd-rich-section-renderer:has(> ytd-ad-slot-renderer)',
             'ytd-rich-section-renderer:has(a[href*="/playables"])',
             'ytd-rich-item-renderer:has(a[href*="/playables"])',
             'ytd-compact-video-renderer:has(a[href*="/playables"])',
@@ -160,26 +173,58 @@ globalThis.YT_DCLTR_FEATURES = [
         keywords: 'sidebar guide explore gaming music shopping premium podcasts more sections',
         group: 'Home / Feed',
         selectors: [
-            'ytd-guide-section-renderer:has(a[href^="/feed/trending"])',
-            'ytd-guide-section-renderer:has(a[href^="/feed/shopping"])',
-            'ytd-guide-section-renderer:has(a[href^="/feed/explore"])',
-            'ytd-guide-section-renderer:has(a[href^="/gaming"])',
-            'ytd-guide-section-renderer:has(a[href^="/music"])',
-            'ytd-guide-section-renderer:has(a[href*="/podcasts"])',
-            'ytd-guide-section-renderer:has(a[href^="/premium"])',
-            'ytd-guide-section-renderer:has(a[href^="/feed/storefront"])',
-            'ytd-guide-section-renderer:has(a[href*="music.youtube.com"])',
-            'ytd-guide-section-renderer:has(a[href*="tv.youtube.com"])',
-            'ytd-guide-section-renderer:has(a[href*="youtubekids.com"])',
-            'ytd-guide-section-renderer:has(a[href^="/labs"])',
-            'ytd-guide-section-renderer:has(a[href="/reporthistory"])',
-            'ytd-guide-entry-renderer:has(a[href^="/labs"])',
-            'ytd-guide-entry-renderer:has(a[href="/reporthistory"])',
-            'ytd-guide-entry-renderer:has(a[href^="/premium"])',
-            'ytd-guide-entry-renderer:has(a[href^="/feed/storefront"])',
+            // Legacy sidebar layout: Explore and More from YouTube were
+            // whole sections. Guard against the newer layout where those
+            // links sit inside a collapsible wrapper nested in the same
+            // section as Home/Shorts/Subscriptions, which made the bare
+            // section selector hide the entire sidebar.
+            'ytd-guide-section-renderer:has(a[href^="/feed/trending"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href^="/feed/shopping"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href^="/feed/explore"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href^="/gaming"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href^="/music"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href*="/podcasts"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href^="/premium"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href^="/feed/storefront"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href*="music.youtube.com"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href*="tv.youtube.com"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href*="youtubekids.com"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href^="/labs"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            'ytd-guide-section-renderer:has(a[href="/reporthistory"]):not(:has(a[href="/"])):not(:has(a[href^="/feed/subscriptions"]))',
+            // New 2026 sidebar: Explore/More entries are nested inside a
+            // collapsible wrapper under the main guide section. Hide the
+            // wrapper itself when it holds any of those entries.
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/trending"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/shopping"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/explore"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/gaming"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/music"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href*="/podcasts"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/premium"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/storefront"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href*="music.youtube.com"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href*="tv.youtube.com"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href*="youtubekids.com"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/labs"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href="/reporthistory"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href="/playables"])',
+            'ytd-guide-collapsible-section-entry-renderer:has(a[href^="/channel_memberships"])',
+            'ytd-guide-entry-renderer:has(a[href^="/feed/trending"])',
+            'ytd-guide-entry-renderer:has(a[href^="/feed/shopping"])',
+            'ytd-guide-entry-renderer:has(a[href^="/feed/explore"])',
             'ytd-guide-entry-renderer:has(a[href^="/gaming"])',
             'ytd-guide-entry-renderer:has(a[href^="/music"])',
-            'ytd-guide-entry-renderer:has(a[href*="/podcasts"])'
+            'ytd-guide-entry-renderer:has(a[href*="/podcasts"])',
+            'ytd-guide-entry-renderer:has(a[href^="/premium"])',
+            'ytd-guide-entry-renderer:has(a[href^="/feed/storefront"])',
+            'ytd-guide-entry-renderer:has(a[href*="music.youtube.com"])',
+            'ytd-guide-entry-renderer:has(a[href*="tv.youtube.com"])',
+            'ytd-guide-entry-renderer:has(a[href*="youtubekids.com"])',
+            'ytd-guide-entry-renderer:has(a[href^="/labs"])',
+            'ytd-guide-entry-renderer:has(a[href="/reporthistory"])',
+            'ytd-guide-entry-renderer:has(a[href="/playables"])',
+            'ytd-guide-entry-renderer:has(a[href^="/channel_memberships"])',
+            'ytd-guide-entry-renderer:has(a[href^="/feed/charts"])'
         ]
     },
     {
@@ -192,7 +237,10 @@ globalThis.YT_DCLTR_FEATURES = [
             'yt-button-view-model:has(a[href*="/join"])',
             'yt-button-shape:has(a[href*="/join"])',
             'ytd-button-renderer:has(a[href*="/join"])',
-            'ytd-video-owner-renderer > #sponsor-button'
+            'ytd-video-owner-renderer > #sponsor-button',
+            'yt-flexible-actions-view-model > div:has(button[aria-label*="join this channel" i])',
+            'button-view-model:has(button[aria-label*="join this channel" i])',
+            'yt-button-view-model:has(button[aria-label*="join this channel" i])'
         ]
     },
     {
@@ -237,7 +285,9 @@ globalThis.YT_DCLTR_FEATURES = [
         group: 'Top Bar',
         selectors: [
             'ytd-notification-topbar-button-renderer',
-            'ytd-masthead ytd-button-renderer:has(button[aria-label*="Notifications" i])'
+            'ytd-masthead ytd-button-renderer:has(button[aria-label*="Notifications" i])',
+            'ytd-masthead yt-button-shape:has(button[aria-label*="Notifications" i])',
+            'ytd-masthead ytd-topbar-menu-button-renderer:has(button[aria-label*="Notifications" i])'
         ]
     },
     {
@@ -249,6 +299,8 @@ globalThis.YT_DCLTR_FEATURES = [
         selectors: [
             'ytd-masthead ytd-button-renderer:has(button[aria-label*="Create" i])',
             'ytd-masthead yt-button-view-model:has(button[aria-label*="Create" i])',
+            'ytd-masthead yt-button-shape:has(button[aria-label*="Create" i])',
+            'ytd-masthead ytd-topbar-menu-button-renderer:has(button[aria-label*="Create" i])',
             'ytd-masthead a[href*="/upload"]'
         ]
     },
@@ -268,9 +320,13 @@ globalThis.YT_DCLTR_FEATURES = [
         group: 'Top Bar',
         selectors: [
             'ytd-masthead ytd-ask-search-button-renderer',
+            'ytd-masthead yt-button-shape:has(button[aria-label^="Ask" i])',
+            'ytd-masthead ytd-topbar-menu-button-renderer:has(button[aria-label^="Ask" i])',
             'ytd-masthead button[aria-label^="Ask" i]',
             'yt-chip-cloud-chip-renderer[chip-style="STYLE_AI_MODE_CHIP"]',
-            'ytd-search-header-renderer yt-chip-cloud-chip-renderer:has(button[aria-label*="Ask" i])'
+            'yt-chip-cloud-chip-renderer[chip-style*="AI" i]',
+            'ytd-search-header-renderer yt-chip-cloud-chip-renderer:has(button[aria-label*="Ask" i])',
+            'ytd-search-header-renderer yt-chip-cloud-chip-renderer:has([aria-label*="Ask" i])'
         ]
     },
     {
@@ -359,6 +415,7 @@ globalThis.YT_DCLTR_FEATURES = [
             '.ytp-pause-overlay',
             '.ytp-paid-content-overlay',
             'ytd-endscreen-watch-next-renderer',
+            'ytw-timely-actions-overlay-view-model',
             'yt-reaction-control-panel-view-model',
             'yt-reaction-control-panel-overlay-view-model'
         ]
@@ -374,6 +431,9 @@ globalThis.YT_DCLTR_FEATURES = [
             '#below yt-button-view-model:has(button[aria-label*="thanks" i])',
             '#below yt-button-view-model:has(button[aria-label*="hype" i])',
             '#below yt-button-view-model:has(button[aria-label*="clip" i])',
+            '#below button-view-model:has(button[aria-label*="thanks" i])',
+            '#below button-view-model:has(button[aria-label*="hype" i])',
+            '#below button-view-model:has(button[aria-label*="clip" i])',
             '#below ytd-video-owner-renderer > #purchase-button',
             'ytd-menu-service-item-download-renderer'
         ]
@@ -420,6 +480,8 @@ globalThis.YT_DCLTR_FEATURES = [
         selectors: [
             '#below yt-button-view-model:has(button[aria-label="Ask" i])',
             '#flexible-item-buttons yt-button-view-model:has(button[aria-label="Ask" i])',
+            '#below button-view-model:has(button[aria-label="Ask" i])',
+            '#flexible-item-buttons button-view-model:has(button[aria-label="Ask" i])',
             'yt-video-description-youchat-section-view-model',
             'yt-player-quick-action-buttons .you-chat-entrypoint-button',
             '.ytp-fullscreen-quick-actions .you-chat-entrypoint-button'
@@ -474,6 +536,11 @@ globalThis.YT_DCLTR_FEATURES = [
         group: 'Search & Channel',
         selectors: [
             '#page-header-banner',
+            '#page-header-banner-sizer',
+            'yt-image-banner-view-model',
+            'yt-video-banner-view-model',
+            'cinematic-container-view-model',
+            '.ytPageHeaderViewModelVideoBannerSpacer',
             'ytd-c4-tabbed-header-renderer yt-attribution-view-model',
             'ytd-channel-header-renderer yt-attribution-view-model',
             '#page-header yt-attribution-view-model',
@@ -488,17 +555,41 @@ globalThis.YT_DCLTR_FEATURES = [
         group: 'Home / Feed',
         defaultHidden: false,
         selectors: [
-            '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/storefront"])',
-            '#guide-content ytd-guide-section-renderer:has(a[href*="tv.youtube.com"])',
-            '#guide-content ytd-guide-section-renderer:has(a[href*="music.youtube.com"])',
-            '#guide-content ytd-guide-section-renderer:has(a[href*="youtubekids.com"])',
-            '#guide-content ytd-guide-section-renderer:has(a[href^="/labs"])',
-            '#guide-content ytd-guide-section-renderer:has(a[href="/reporthistory"])',
+            // Section-level rules must never match the merged 2026 section
+            // that also contains Subscriptions, or the whole sidebar vanishes.
+            '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/storefront"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href*="tv.youtube.com"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href*="music.youtube.com"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href*="youtubekids.com"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href^="/labs"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href="/reporthistory"]):not(:has(a[href^="/feed/subscriptions"]))',
             '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/you"]):not(:has(a[href^="/feed/subscriptions"]))',
             '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/history"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/trending"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/explore"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href^="/feed/shopping"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href^="/premium"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href^="/gaming"]):not(:has(a[href^="/feed/subscriptions"]))',
+            '#guide-content ytd-guide-section-renderer:has(a[href*="/podcasts"]):not(:has(a[href^="/feed/subscriptions"]))',
             '#guide-content ytd-guide-section-renderer > #items > ytd-guide-entry-renderer:not(#expander-item):not(#collapser-item):not(:has(a[href^="/feed/subscriptions"])):not(:has(a[href^="/feed/channels"])):not(:has(a[href^="/@"])):not(:has(a[href*="/channel/"])):not(:has(a[href*="/c/"])):not(:has(a[href*="/user/"]))',
+            '#guide-content ytd-guide-entry-renderer:not(#expander-item):not(#collapser-item):not(:has(a[href^="/feed/subscriptions"])):not(:has(a[href^="/feed/channels"])):not(:has(a[href^="/@"])):not(:has(a[href*="/channel/"])):not(:has(a[href*="/c/"])):not(:has(a[href*="/user/"]))',
+            // New 2026 collapsible wrappers (More from YouTube, You, Explore).
             '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/you"])',
             '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/history"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/trending"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/explore"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/shopping"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/premium"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/gaming"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href*="/podcasts"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/labs"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/feed/storefront"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href*="music.youtube.com"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href*="tv.youtube.com"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href*="youtubekids.com"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href="/reporthistory"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href="/playables"])',
+            '#guide-content ytd-guide-collapsible-section-entry-renderer:has(a[href^="/channel_memberships"])',
             '#guide-content ytd-guide-collapsible-entry-renderer:has(a[href^="/feed/you"])',
             '#guide-content ytd-guide-collapsible-entry-renderer:has(a[href^="/feed/history"])',
             'ytd-mini-guide-entry-renderer:not(:has(a[href^="/feed/subscriptions"]))'
