@@ -198,23 +198,24 @@ describe('monk mode popup guards', () => {
     assert.match(popup, /monk-locked/);
   });
 
-  it('parks bulk enable while the mode holds the preset', () => {
+  it('parks group shortcuts while the mode holds the preset', () => {
     const popup = read('popup.js');
-    assert.match(popup, /if \(isMonkOn\(\) && enabled\) return;/);
-    assert.match(popup, /if \(isMonkOn\(\)\) return;/);
+    const groupFn = popup.slice(popup.indexOf('function setGroupEnabled'), popup.indexOf('function profileStatus'));
+    assert.match(groupFn, /if \(isMonkOn\(\)\) return;/);
   });
 
-  it('Disable all exits the mode', () => {
+  it('applying a profile can change the stored mode flag', () => {
     const popup = read('popup.js');
-    const fn = popup.slice(popup.indexOf('function setAllEnabled'), popup.indexOf('function buildUi'));
-    assert.match(fn, /states\['monk_mode'\] = false/);
+    const fn = popup.slice(popup.indexOf('function applyProfile'), popup.indexOf('function hideSaveRow'));
+    assert.match(fn, /Object\.keys\(DEFAULTS\)/);
+    assert.match(popup, /function setMonkMode\(on\)/);
   });
 
   it('exiting the mode hands the shortcuts back', () => {
     const popup = read('popup.js');
     const fn = popup.slice(popup.indexOf('function syncMonkUi'), popup.indexOf('function updateCounts'));
     assert.match(fn, /else if \(loaded\)/, 'group shortcuts re-enable on exit');
-    assert.match(fn, /enableAllButton\.disabled = monk \? true : !loaded/, 'Enable all follows mode and load state');
+    assert.match(fn, /listEl\.querySelectorAll\('\.group-actions \.link-button'\)\.forEach/, 'group shortcuts re-enable on exit');
   });
 
   it('popup styling fits the 600px budget with the card', () => {

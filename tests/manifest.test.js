@@ -49,7 +49,7 @@ describe('manifest', () => {
     refs.add('popup.js');
     const popupHtml = fs.readFileSync(path.join(EXT, 'popup.html'), 'utf8');
     const popupScripts = [...popupHtml.matchAll(/<script src="([^"]+)">/g)].map((m) => m[1]);
-    assert.deepEqual(popupScripts, ['quality-core.js', 'features.js', 'popup.js']);
+    assert.deepEqual(popupScripts, ['quality-core.js', 'features.js', 'profiles.js', 'popup.js']);
     for (const f of refs) assert.ok(fs.existsSync(path.join(EXT, f)), `missing ${f}`);
     for (const icon of Object.values(manifest.icons)) {
       assert.ok(fs.existsSync(path.join(EXT, icon)), `missing ${icon}`);

@@ -86,17 +86,14 @@ describe('bulk enable leaves opt-ins alone', () => {
     ]);
   });
 
-  it('both bulk functions record the whole fallback scope', () => {
+  it('group bulk scope records the whole fallback scope and skips opt-ins', () => {
     const popup = read('popup.js');
-    const groupFn = popup.slice(popup.indexOf('function setGroupEnabled'), popup.indexOf('function setAllEnabled'));
-    const allFn = popup.slice(popup.indexOf('function setAllEnabled'), popup.indexOf('function buildUi'));
-    for (const fn of [groupFn, allFn]) {
-      assert.ok((fn.match(/isOptIn\(f\)/g) || []).length >= 2, 'both enable passes must skip opt-ins');
-      assert.match(fn, /noteFallbackScope/, 'fallback intent must be recorded by scope, not by diff');
-    }
+    const groupFn = popup.slice(popup.indexOf('function setGroupEnabled'), popup.indexOf('function profileStatus'));
+    assert.ok((groupFn.match(/isOptIn\(f\)/g) || []).length >= 2, 'both enable passes must skip opt-ins');
+    assert.match(groupFn, /noteFallbackScope/, 'fallback intent must be recorded by scope, not by diff');
   });
 
-  it('Disable all covers every toggle; Enable all covers only default-on toggles', () => {
+  it('scope helper covers every toggle for disable and only default-on toggles for enable', () => {
     const features = loadFeatures();
     const popup = getPopupHelpers();
     const toggles = features.filter((f) => f.mode !== true);

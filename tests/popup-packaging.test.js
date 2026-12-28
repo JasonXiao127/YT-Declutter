@@ -34,15 +34,32 @@ describe('popup quality UI', () => {
     assert.ok(!/key:\s*'default_quality'/.test(features), 'default_quality must not be a feature key');
   });
 
-  it('bulk operations never touch the resolution', () => {
-    const bulk = popup.slice(popup.indexOf('function setGroupEnabled'), popup.indexOf('function buildUi'));
+  it('group bulk operations never touch the resolution', () => {
+    const bulk = popup.slice(popup.indexOf('function setGroupEnabled'), popup.indexOf('function profileStatus'));
     assert.ok(!/preferredQuality/.test(bulk), 'All/None must not assign quality');
     assert.ok(!/persistQuality/.test(bulk), 'All/None must not persist quality');
   });
 
-  it('reset restores both keys atomically', () => {
-    assert.ok(/preferredQuality = QUALITY_DEFAULT/.test(popup), 'reset restores hd1080');
-    assert.ok(/persistAll\(\)/.test(popup), 'reset uses the atomic write');
+  it('removes the global footer actions and renders the profiles UI', () => {
+    const html = fs.readFileSync(path.join(EXT, 'popup.html'), 'utf8');
+    assert.ok(!html.includes('id="enable-all"'), 'Enable all footer button must be removed');
+    assert.ok(!html.includes('id="disable-all"'), 'Disable all footer button must be removed');
+    assert.ok(!html.includes('id="reset-button"'), 'Reset footer button must be removed');
+    assert.ok(!/footer-actions/.test(html), 'footer action row must be removed');
+    assert.match(html, /id="profiles-card"/);
+    assert.match(html, /id="profile-select"/);
+    assert.match(html, /id="profile-import-input"/);
+    assert.match(html, /src="profiles\.js"/);
+  });
+
+  it('profiles apply states and quality atomically and parse imported JSON', () => {
+    const applyFn = popup.slice(popup.indexOf('function applyProfile'), popup.indexOf('function hideSaveRow'));
+    assert.match(applyFn, /preferredQuality = normalized\.settings\.default_quality/, 'profile quality applied');
+    assert.match(applyFn, /persistAll\(\)/, 'profile apply uses the atomic write');
+    assert.match(applyFn, /Object\.keys\(DEFAULTS\)/, 'profile applies every known toggle key');
+    assert.match(popup, /PROFILES_KEY = 'profiles'/);
+    assert.match(popup, /PROFILE_CORE\.parseProfileFile/);
+    assert.match(popup, /PROFILE_CORE\.normalizeProfileList/);
   });
 });
 

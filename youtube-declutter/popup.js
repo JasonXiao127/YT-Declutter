@@ -3,6 +3,7 @@
 
     const STORAGE_KEY = 'states';
     const QUALITY_KEY = 'default_quality';
+    const PROFILES_KEY = 'profiles';
     const COLLAPSE_KEY = 'yt-dcltr-collapsed';
     const UPDATE_API_URL = 'https://api.github.com/repos/JasonXiao127/YT-Declutter/releases/latest';
     const RELEASES_PAGE_URL = 'https://github.com/JasonXiao127/YT-Declutter/releases';
@@ -51,6 +52,9 @@
         ? MONK_FEATURE.preset
         : {};
     const MONK_PRESET_KEYS = Object.keys(MONK_PRESET);
+    const PROFILE_CORE = (typeof globalThis.YT_DCLTR_PROFILES === 'object' && globalThis.YT_DCLTR_PROFILES)
+        ? globalThis.YT_DCLTR_PROFILES
+        : null;
 
     // Opt-in = off by default because it is destructive (home feed, full
     // masthead) or needs Premium / a different watching mode. Bulk All never
@@ -101,9 +105,6 @@
     }
 
     const listEl = document.getElementById('toggle-list');
-    const resetButton = document.getElementById('reset-button');
-    const enableAllButton = document.getElementById('enable-all');
-    const disableAllButton = document.getElementById('disable-all');
     const searchInput = document.getElementById('search-input');
     const searchClear = document.getElementById('search-clear');
     const enabledCount = document.getElementById('enabled-count');
@@ -115,6 +116,19 @@
     const monkCard = document.getElementById('monk-card');
     const monkButton = document.getElementById('monk-button');
     const monkStatus = document.getElementById('monk-status');
+    const profilesCard = document.getElementById('profiles-card');
+    const profileSelect = document.getElementById('profile-select');
+    const profileApplyButton = document.getElementById('profile-apply');
+    const profileSaveToggle = document.getElementById('profile-save-toggle');
+    const profileImportButton = document.getElementById('profile-import-button');
+    const profileExportButton = document.getElementById('profile-export-button');
+    const profileDeleteButton = document.getElementById('profile-delete-button');
+    const profileSaveRow = document.getElementById('profile-save-row');
+    const profileNameInput = document.getElementById('profile-name-input');
+    const profileSaveConfirm = document.getElementById('profile-save-confirm');
+    const profileSaveCancel = document.getElementById('profile-save-cancel');
+    const profileImportInput = document.getElementById('profile-import-input');
+    const profilesStatus = document.getElementById('profiles-status');
 
     function getApi() {
         try {
@@ -146,12 +160,13 @@
     // Depth, not boolean: stacked rapid filters schedule overlapping
     // clears and the first must not release while a later batch is queued.
     let suppressDepth = 0;
-    let resetArmed = false;
-    let resetTimer = null;
     let suppressToggleSave = false;
     let buildFailed = false;
     const pendingUserChanges = new Set();
     let collapsedGroups = loadCollapsed();
+    let customProfiles = [];
+    let deleteArmed = false;
+    let deleteTimer = null;
     const FORBIDDEN_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
     function isSafeKey(key) {
@@ -207,18 +222,16 @@
                 btn.disabled = !enabled;
             });
         }
-        if (resetButton) resetButton.disabled = !enabled;
-        if (enableAllButton) enableAllButton.disabled = !enabled;
-        if (disableAllButton) disableAllButton.disabled = !enabled;
         if (monkButton) monkButton.disabled = !enabled;
         syncQualityUi();
         syncMonkUi();
+        syncProfileUi(enabled);
     }
 
     // While Monk Mode is active the preset keys show their forced state and
-    // cannot be flipped; group All/None and global Enable all are parked
-    // (they would fight the preset). Disable all and Reset stay available
-    // as exits: both clear the mode along with everything else.
+    // cannot be flipped; group All/None shortcuts are parked (they would
+    // fight the preset). Exit Monk Mode with the card button; applying a
+    // profile with monk_mode false also exits it.
     function syncMonkUi() {
         try {
             const monk = isMonkOn();
@@ -263,7 +276,6 @@
                     });
                 }
             }
-            if (enableAllButton) enableAllButton.disabled = monk ? true : !loaded;
         } catch (err) { /* never break the popup for the mode card */ }
     }
 
@@ -373,10 +385,6 @@
         if (statesSaveFailed || qualitySaveFailed) return;
         try {
             if (persistErrorEl) persistErrorEl.hidden = true;
-            if (resetButton && resetButton.dataset.persistError) {
-                delete resetButton.dataset.persistError;
-                if (!resetArmed) resetButton.title = '';
-            }
         } catch (err) { /* ignore */ }
     }
 
@@ -389,22 +397,7 @@
         }
         if (statesSaveFailed || qualitySaveFailed) {
             // Persistent user signal: in-memory state diverged from disk.
-            // Uses a dedicated role=alert line, never the Reset button.
             setStorageMessage('Save failed — changes kept for this session only.');
-            try {
-                if (resetButton) {
-                    resetButton.title = 'Save failed — changes kept for this session only';
-                    resetButton.dataset.persistError = '1';
-                    setTimeout(() => {
-                        try {
-                            if (resetButton.dataset.persistError) {
-                                delete resetButton.dataset.persistError;
-                                if (!resetArmed) resetButton.title = '';
-                            }
-                        } catch (err) { /* ignore */ }
-                    }, 3000);
-                }
-            } catch (err) { /* ignore */ }
         } else {
             clearStorageMessage();
         }
@@ -621,48 +614,412 @@
         }
     }
 
-    function setAllEnabled(enabled) {
-        if (!loaded) return;
-        // Global Enable all is parked while the mode holds the preset.
-        // Disable all doubles as a mode exit: it clears every toggle and
-        // the mode itself so the page returns to the stored setup (off).
-        if (isMonkOn() && enabled) return;
-        noteFallbackScope(null, enabled);
-        let changed = false;
-        if (!enabled) {
-            for (const f of TOGGLE_FEATURES) {
-                if (!!states[f.key] !== false) {
-                    states[f.key] = false;
-                    changed = true;
-                }
-            }
-            if (!!states['monk_mode'] !== false) {
-                states['monk_mode'] = false;
-                changed = true;
-            }
-            if (fallbackActive && changed) pendingUserChanges.add('monk_mode');
-        } else {
-            // Pass 1: parents and standalone default-on features first.
-            for (const f of TOGGLE_FEATURES) {
-                if (f.parent || isOptIn(f)) continue;
-                if (!states[f.key]) {
-                    states[f.key] = true;
-                    changed = true;
-                }
-            }
-            // Pass 2: children whose parent is now on.
-            for (const f of TOGGLE_FEATURES) {
-                if (!f.parent || isOptIn(f)) continue;
-                if (states[f.parent] && !states[f.key]) {
-                    states[f.key] = true;
-                    changed = true;
-                }
-            }
+    function profileStatus(message, isError) {
+        try {
+            if (!profilesStatus) return;
+            profilesStatus.textContent = message || '';
+            profilesStatus.classList.toggle('error', !!isError);
+        } catch (err) { /* ignore */ }
+    }
+
+    function builtinProfiles() {
+        if (!PROFILE_CORE) return [];
+        try { return PROFILE_CORE.getBuiltinProfiles(); } catch (err) { return []; }
+    }
+
+    function profileEntries() {
+        const entries = [];
+        for (const profile of builtinProfiles()) entries.push({ profile, builtIn: true });
+        for (const profile of customProfiles) entries.push({ profile, builtIn: false });
+        return entries;
+    }
+
+    function selectedProfileEntry() {
+        if (!profileSelect) return null;
+        const name = profileSelect.value;
+        return profileEntries().find((entry) => entry.profile.name === name) || null;
+    }
+
+    function disarmDelete() {
+        deleteArmed = false;
+        if (profileDeleteButton) {
+            profileDeleteButton.textContent = 'Delete';
+            profileDeleteButton.title = '';
         }
-        if (!changed) return;
-        persist();
+        if (deleteTimer) {
+            clearTimeout(deleteTimer);
+            deleteTimer = null;
+        }
+    }
+
+    function syncProfileUi(uiEnabled) {
+        try {
+            const enabled = uiEnabled !== undefined ? !!uiEnabled : loaded;
+            const available = !!PROFILE_CORE;
+            const entry = selectedProfileEntry();
+            if (profilesCard) profilesCard.hidden = !available;
+            if (profileSelect) profileSelect.disabled = !enabled || !available || profileEntries().length === 0;
+            if (profileApplyButton) profileApplyButton.disabled = !enabled || !available || !entry;
+            if (profileSaveToggle) profileSaveToggle.disabled = !enabled || !available;
+            if (profileImportButton) profileImportButton.disabled = !enabled || !available;
+            if (profileExportButton) profileExportButton.disabled = !enabled || !available || !entry;
+            if (profileDeleteButton) {
+                const custom = !!entry && !entry.builtIn;
+                profileDeleteButton.disabled = !enabled || !available || !custom;
+                if (!custom) disarmDelete();
+            }
+        } catch (err) { /* ignore */ }
+    }
+
+    function refreshProfileSelect(preferredName) {
+        if (!profileSelect) return;
+        const previous = preferredName || profileSelect.value;
+        profileSelect.textContent = '';
+        if (!PROFILE_CORE) {
+            syncProfileUi();
+            return;
+        }
+        const builtins = builtinProfiles();
+        if (builtins.length > 0) {
+            const group = document.createElement('optgroup');
+            group.label = 'Built-in';
+            for (const profile of builtins) {
+                const opt = document.createElement('option');
+                opt.value = profile.name;
+                opt.textContent = profile.name;
+                if (profile.description) opt.title = profile.description;
+                group.appendChild(opt);
+            }
+            profileSelect.appendChild(group);
+        }
+        if (customProfiles.length > 0) {
+            const group = document.createElement('optgroup');
+            group.label = 'Saved';
+            for (const profile of customProfiles) {
+                const opt = document.createElement('option');
+                opt.value = profile.name;
+                opt.textContent = profile.name;
+                group.appendChild(opt);
+            }
+            profileSelect.appendChild(group);
+        }
+        const entries = profileEntries();
+        const wanted = entries.find((entry) => entry.profile.name === previous);
+        if (wanted) {
+            profileSelect.value = wanted.profile.name;
+        } else if (entries.length > 0) {
+            profileSelect.value = entries[0].profile.name;
+        }
+        disarmDelete();
+        syncProfileUi();
+    }
+
+    function profileNames() {
+        return profileEntries().map((entry) => entry.profile.name);
+    }
+
+    function buildCurrentProfile(name) {
+        if (!PROFILE_CORE) return null;
+        return PROFILE_CORE.buildProfile({
+            name,
+            states,
+            quality: preferredQuality,
+            appVersion: getCurrentVersion()
+        });
+    }
+
+    function applyProfile(profile, silent) {
+        if (!loaded || !PROFILE_CORE || !profile) return false;
+        const normalized = PROFILE_CORE.buildProfile({
+            name: profile.name,
+            states: profile.settings && profile.settings.toggles,
+            quality: profile.settings && profile.settings.default_quality,
+            appVersion: getCurrentVersion()
+        });
+        states = { ...DEFAULTS };
+        for (const key of Object.keys(DEFAULTS)) {
+            states[key] = (typeof normalized.settings.toggles[key] === 'boolean')
+                ? normalized.settings.toggles[key]
+                : !!DEFAULTS[key];
+        }
+        preferredQuality = normalized.settings.default_quality;
+        if (fallbackActive) {
+            // An applied profile overrides every stored key; keep the intent
+            // so the late real read cannot restore old values.
+            for (const feature of FEATURES) pendingUserChanges.add(feature.key);
+            pendingQuality = preferredQuality;
+        } else {
+            pendingUserChanges.clear();
+            pendingQuality = null;
+        }
+        persistAll();
         refreshAll();
         applySearchFilter();
+        if (!silent) profileStatus(`Applied "${normalized.name}".`);
+        return true;
+    }
+
+    function hideSaveRow() {
+        if (profileSaveRow) profileSaveRow.hidden = true;
+        if (profileNameInput) profileNameInput.value = '';
+    }
+
+    function showSaveRow() {
+        if (!profileSaveRow || !profileNameInput) return;
+        profileSaveRow.hidden = false;
+        const entry = selectedProfileEntry();
+        const currentName = entry ? entry.profile.name : '';
+        profileNameInput.value = (entry && !entry.builtIn) ? currentName : '';
+        profileNameInput.focus();
+        profileNameInput.select();
+    }
+
+    function persistProfiles() {
+        const api = getApi();
+        if (!api || !api.storage || !api.storage.local) {
+            profileStatus('Profile list cannot be saved in this context.', true);
+            return;
+        }
+        try {
+            const result = api.storage.local.set({ [PROFILES_KEY]: customProfiles.map((p) => ({ ...p })) }, () => {
+                try {
+                    if (api.runtime && api.runtime.lastError) {
+                        profileStatus('Profile list could not be saved.', true);
+                    }
+                } catch (err) { /* ignore */ }
+            });
+            if (result && typeof result.then === 'function') {
+                result.then(() => {}, () => profileStatus('Profile list could not be saved.', true));
+            }
+        } catch (err) {
+            profileStatus('Profile list could not be saved.', true);
+        }
+    }
+
+    function downloadProfileFile(name, json) {
+        try {
+            const filename = `yt-declutter-${PROFILE_CORE.slugify(name)}.json`;
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            a.style.display = 'none';
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            setTimeout(() => { try { URL.revokeObjectURL(url); } catch (err) { /* ignore */ } }, 1000);
+            return filename;
+        } catch (err) {
+            profileStatus('Could not export profile.', true);
+            return '';
+        }
+    }
+
+    function importProfileText(text, fallbackName) {
+        if (!PROFILE_CORE) return;
+        const parsed = PROFILE_CORE.parseProfileFile(text, fallbackName);
+        if (!parsed || !parsed.ok) {
+            profileStatus((parsed && parsed.error) || 'Could not read profile file.', true);
+            return;
+        }
+        if (customProfiles.length >= PROFILE_CORE.MAX_SAVED_PROFILES) {
+            profileStatus(`Profile limit reached (${PROFILE_CORE.MAX_SAVED_PROFILES}). Delete one first.`, true);
+            return;
+        }
+        const finalName = PROFILE_CORE.uniqueName(parsed.profile.name, profileNames());
+        const imported = PROFILE_CORE.buildProfile({
+            name: finalName,
+            states: parsed.profile.settings.toggles,
+            quality: parsed.profile.settings.default_quality,
+            appVersion: parsed.profile.createdWith || getCurrentVersion()
+        });
+        customProfiles.push(imported);
+        persistProfiles();
+        refreshProfileSelect(imported.name);
+        const notes = [];
+        if (finalName !== parsed.profile.name) notes.push(`renamed from "${parsed.profile.name}"`);
+        if (parsed.ignoredToggles && parsed.ignoredToggles.length) notes.push(`${parsed.ignoredToggles.length} unknown setting${parsed.ignoredToggles.length === 1 ? '' : 's'} ignored`);
+        if (parsed.invalidToggles && parsed.invalidToggles.length) notes.push(`${parsed.invalidToggles.length} invalid setting${parsed.invalidToggles.length === 1 ? '' : 's'} ignored`);
+        if (parsed.qualityAdjusted) notes.push('quality reset to default');
+        const applied = applyProfile(imported, true);
+        profileStatus(`Imported${applied ? ' and applied' : ''} "${imported.name}"${notes.length ? ' — ' + notes.join('; ') : ''}.`);
+    }
+
+    function loadCustomProfiles() {
+        if (!PROFILE_CORE) {
+            customProfiles = [];
+            refreshProfileSelect();
+            return;
+        }
+        const api = getApi();
+        if (!api || !api.storage || !api.storage.local) {
+            customProfiles = [];
+            refreshProfileSelect();
+            return;
+        }
+        let settled = false;
+        const onData = (data) => {
+            if (settled) return;
+            settled = true;
+            try {
+                customProfiles = PROFILE_CORE.normalizeProfileList(
+                    data && data[PROFILES_KEY],
+                    PROFILE_CORE.getBuiltinNames()
+                );
+            } catch (err) {
+                customProfiles = [];
+            }
+            refreshProfileSelect();
+        };
+        try {
+            const result = api.storage.local.get([PROFILES_KEY], (data) => {
+                try {
+                    if (api.runtime && api.runtime.lastError) { onData(null); return; }
+                } catch (err) { /* ignore */ }
+                onData(data);
+            });
+            if (result && typeof result.then === 'function') {
+                result.then(onData, () => onData(null));
+            }
+        } catch (err) {
+            onData(null);
+        }
+    }
+
+    if (profileSelect) {
+        profileSelect.addEventListener('change', () => {
+            disarmDelete();
+            syncProfileUi();
+        });
+    }
+    if (profileApplyButton) {
+        profileApplyButton.addEventListener('click', () => {
+            const entry = selectedProfileEntry();
+            if (entry) applyProfile(entry.profile);
+        });
+    }
+    if (profileSaveToggle) {
+        profileSaveToggle.addEventListener('click', () => {
+            if (profileSaveRow && !profileSaveRow.hidden) {
+                hideSaveRow();
+                return;
+            }
+            showSaveRow();
+        });
+    }
+    if (profileSaveCancel) profileSaveCancel.addEventListener('click', hideSaveRow);
+    if (profileSaveConfirm) {
+        profileSaveConfirm.addEventListener('click', () => {
+            if (!loaded || !PROFILE_CORE) return;
+            const name = PROFILE_CORE.sanitizeName(profileNameInput ? profileNameInput.value : '');
+            if (!name) {
+                profileStatus('Enter a profile name.', true);
+                return;
+            }
+            if (PROFILE_CORE.isBuiltinName(name)) {
+                profileStatus(`"${name}" is a built-in profile name. Choose another name.`, true);
+                return;
+            }
+            const profile = buildCurrentProfile(name);
+            const idx = customProfiles.findIndex((p) => p.name.toLowerCase() === name.toLowerCase());
+            if (idx >= 0) {
+                customProfiles[idx] = profile;
+                profileStatus(`Updated "${profile.name}".`);
+            } else {
+                if (customProfiles.length >= PROFILE_CORE.MAX_SAVED_PROFILES) {
+                    profileStatus(`Profile limit reached (${PROFILE_CORE.MAX_SAVED_PROFILES}). Delete one first.`, true);
+                    return;
+                }
+                customProfiles.push(profile);
+                profileStatus(`Saved "${profile.name}".`);
+            }
+            persistProfiles();
+            hideSaveRow();
+            refreshProfileSelect(profile.name);
+        });
+    }
+    if (profileNameInput) {
+        profileNameInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                if (profileSaveConfirm) profileSaveConfirm.click();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                hideSaveRow();
+            }
+        });
+    }
+    if (profileDeleteButton) {
+        profileDeleteButton.addEventListener('click', () => {
+            const entry = selectedProfileEntry();
+            if (!entry || entry.builtIn) return;
+            if (!deleteArmed) {
+                deleteArmed = true;
+                profileDeleteButton.textContent = 'Confirm delete';
+                profileDeleteButton.title = 'Click again to delete this saved profile';
+                deleteTimer = setTimeout(disarmDelete, 3000);
+                return;
+            }
+            const name = entry.profile.name;
+            disarmDelete();
+            customProfiles = customProfiles.filter((p) => p.name !== name);
+            persistProfiles();
+            refreshProfileSelect();
+            profileStatus(`Deleted "${name}".`);
+        });
+    }
+    if (profileExportButton) {
+        profileExportButton.addEventListener('click', () => {
+            const entry = selectedProfileEntry();
+            if (!entry || !PROFILE_CORE) return;
+            const exported = PROFILE_CORE.buildProfile({
+                name: entry.profile.name,
+                states: entry.profile.settings.toggles,
+                quality: entry.profile.settings.default_quality,
+                appVersion: getCurrentVersion()
+            });
+            const json = JSON.stringify(exported, null, 2) + '\n';
+            const filename = downloadProfileFile(exported.name, json);
+            if (filename) profileStatus(`Exported ${filename}.`);
+        });
+    }
+    if (profileImportButton && profileImportInput) {
+        profileImportButton.addEventListener('click', () => {
+            profileImportInput.value = '';
+            profileImportInput.click();
+        });
+        profileImportInput.addEventListener('change', () => {
+            const file = profileImportInput.files && profileImportInput.files[0];
+            if (!file) return;
+            const fallback = String(file.name || 'Imported profile').replace(/\.json$/i, '');
+            const finish = (text) => {
+                try { importProfileText(text, fallback); } catch (err) { profileStatus('Could not import profile.', true); }
+                profileImportInput.value = '';
+            };
+            try {
+                if (typeof file.text === 'function') {
+                    file.text().then(finish, () => {
+                        profileStatus('Could not read profile file.', true);
+                        profileImportInput.value = '';
+                    });
+                } else if (typeof FileReader === 'function') {
+                    const reader = new FileReader();
+                    reader.onload = () => finish(String(reader.result || ''));
+                    reader.onerror = () => {
+                        profileStatus('Could not read profile file.', true);
+                        profileImportInput.value = '';
+                    };
+                    reader.readAsText(file);
+                } else {
+                    profileStatus('Could not read profile file.', true);
+                    profileImportInput.value = '';
+                }
+            } catch (err) {
+                profileStatus('Could not read profile file.', true);
+                profileImportInput.value = '';
+            }
+        });
     }
 
     function buildUi() {
@@ -1109,6 +1466,17 @@
                         }
                         touched = true;
                     }
+                    if (changes[PROFILES_KEY] && PROFILE_CORE) {
+                        try {
+                            customProfiles = PROFILE_CORE.normalizeProfileList(
+                                changes[PROFILES_KEY].newValue,
+                                PROFILE_CORE.getBuiltinNames()
+                            );
+                        } catch (err) {
+                            customProfiles = [];
+                        }
+                        refreshProfileSelect();
+                    }
                     if (touched && loaded) {
                         refreshAll();
                         applySearchFilter();
@@ -1116,54 +1484,6 @@
                 });
             }
         } catch (err) { /* ignore */ }
-    }
-
-    function disarmReset() {
-        resetArmed = false;
-        if (resetButton) {
-            resetButton.classList.remove('armed');
-            resetButton.textContent = 'Reset to Defaults';
-            if (!statesSaveFailed && !qualitySaveFailed) resetButton.title = '';
-        }
-        if (resetTimer) {
-            clearTimeout(resetTimer);
-            resetTimer = null;
-        }
-    }
-
-    if (resetButton) {
-        resetButton.addEventListener('click', () => {
-            if (!loaded) return;
-            if (!resetArmed) {
-                resetArmed = true;
-                resetButton.classList.add('armed');
-                resetButton.textContent = 'Click again to confirm reset';
-                resetTimer = setTimeout(disarmReset, 3000);
-                return;
-            }
-            disarmReset();
-            states = { ...DEFAULTS };
-            preferredQuality = QUALITY_DEFAULT;
-            if (fallbackActive) {
-                // Reset is an explicit override of every stored key; keep the
-                // intent so the late real read cannot restore old values.
-                for (const feature of FEATURES) pendingUserChanges.add(feature.key);
-                pendingQuality = QUALITY_DEFAULT;
-            } else {
-                pendingUserChanges.clear();
-                pendingQuality = null;
-            }
-            persistAll();
-            refreshAll();
-            applySearchFilter();
-        });
-    }
-
-    if (enableAllButton) {
-        enableAllButton.addEventListener('click', () => setAllEnabled(true));
-    }
-    if (disableAllButton) {
-        disableAllButton.addEventListener('click', () => setAllEnabled(false));
     }
 
     function setMonkMode(on) {
@@ -1459,6 +1779,9 @@
     } catch (err) { /* ignore */ }
 
     try {
+        refreshProfileSelect();
+    } catch (err) { /* ignore */ }
+    try {
         buildUi();
     } catch (err) {
         buildFailed = true;
@@ -1479,6 +1802,9 @@
         applySearchFilter();
     } catch (err) { /* ignore */ }
     subscribeToExternalChanges();
+    try {
+        loadCustomProfiles();
+    } catch (err) { /* built-in profiles still work */ }
     try {
         maybeCheckForUpdates();
     } catch (err) { /* update check never blocks settings */ }

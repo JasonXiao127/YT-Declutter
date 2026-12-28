@@ -12,6 +12,7 @@ const FILES = [
   'manifest.json',
   'quality-core.js',
   'features.js',
+  'profiles.js',
   'content.js',
   'quality-main.js',
   'popup.html',

@@ -27,13 +27,31 @@
             </div>
             <button type="button" id="monk-button" class="monk-button" aria-pressed="false">Enter Monk Mode</button>
         </section>
+        <section class="profiles-card" id="profiles-card" aria-label="Profiles">
+            <div class="profiles-row">
+                <label class="profiles-label" for="profile-select">Profiles</label>
+                <select id="profile-select" class="profile-select" aria-label="Profile"></select>
+                <button type="button" id="profile-apply" class="mini-button">Apply</button>
+            </div>
+            <div class="profiles-row profiles-actions-row">
+                <button type="button" id="profile-save-toggle" class="link-button">Save current</button>
+                <span class="profiles-sep" aria-hidden="true">·</span>
+                <button type="button" id="profile-import-button" class="link-button">Import JSON</button>
+                <span class="profiles-sep" aria-hidden="true">·</span>
+                <button type="button" id="profile-export-button" class="link-button">Export</button>
+                <span class="profiles-sep" aria-hidden="true">·</span>
+                <button type="button" id="profile-delete-button" class="link-button">Delete</button>
+            </div>
+            <div class="profile-save-row" id="profile-save-row" hidden>
+                <input type="text" id="profile-name-input" class="profile-name-input" placeholder="Profile name" maxlength="60" autocomplete="off" aria-label="Profile name">
+                <button type="button" id="profile-save-confirm" class="mini-button">Save</button>
+                <button type="button" id="profile-save-cancel" class="mini-button">Cancel</button>
+            </div>
+            <input type="file" id="profile-import-input" accept=".json,application/json" hidden>
+            <p class="profiles-status" id="profiles-status" role="status" aria-live="polite"></p>
+        </section>
         <div class="toggle-list" id="toggle-list"></div>
         <p class="no-results" id="no-results" hidden role="status">No matching settings. <button type="button" id="no-results-clear" class="link-button">Clear search</button></p>
-        <footer class="footer-actions">
-            <button type="button" id="enable-all" class="action-button" title="Turns on every default-on toggle. The 11 opt-in toggles are not turned on; Monk Mode is never turned on in bulk" aria-label="Enable all default-on toggles; opt-in toggles and Monk Mode are not turned on">Enable all</button>
-            <button type="button" id="disable-all" class="action-button" title="Turns everything off — restores YouTube to normal">Disable all</button>
-            <button type="button" id="reset-button" class="reset-button" aria-live="polite">Reset to Defaults</button>
-        </footer>
         <p class="persist-error" id="persist-error" hidden role="alert">Save failed — changes kept for this session only.</p>
         <p class="footer">Changes apply instantly to loaded tabs. Reload tabs opened before install.</p>
         <p class="version-row" id="version-row"><span id="version-label"></span> <span id="update-status" aria-live="polite"></span></p>
@@ -41,6 +59,7 @@
     </div>
     <script src="quality-core.js"></script>
     <script src="features.js"></script>
+    <script src="profiles.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>
