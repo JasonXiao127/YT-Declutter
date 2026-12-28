@@ -71,10 +71,14 @@ describe('modern YouTube selectors', () => {
     assert.equal(defaults.community_posts, true);
     assert.ok(selectors.includes('ytd-rich-section-renderer:has(ytd-post-renderer)'));
     assert.ok(selectors.includes('grid-shelf-view-model:has(ytd-post-renderer)'));
+    assert.ok(selectors.includes('ytd-shelf-renderer:has(ytd-post-renderer)'));
+    assert.ok(selectors.includes('ytd-shelf-renderer:has(ytd-backstage-post-renderer)'));
+    assert.ok(selectors.includes('ytd-browse:has(yt-tab-shape[tab-title="posts" i]) ytd-backstage-items'));
     // Bare renderer rules would blank a direct /post/<id> page (the whole
     // post is one renderer there); feed/tab containers must cover instead.
     assert.ok(!selectors.includes('ytd-post-renderer'), 'no bare post renderer (blanks /post/ pages)');
     assert.ok(!selectors.includes('ytd-backstage-post-renderer'), 'no bare backstage renderer');
+    assert.ok(!selectors.includes('ytd-backstage-items'), 'no bare backstage container (blanks /post/ pages)');
     assert.ok(selectors.includes('yt-tab-shape[tab-title="posts" i]'));
     assert.ok(selectors.some((s) => s.includes('a[aria-label="community" i]')));
   });
@@ -189,5 +193,21 @@ describe('modern YouTube selectors', () => {
     const news = selectorsFor(features, 'top_news');
     assert.ok(news.includes('ytd-rich-shelf-renderer[is-news]'));
     assert.ok(news.includes('ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-news])'));
+  });
+
+  it('hides 2026 text-title news shelves and new in-player ad overlays', () => {
+    const { features } = loadFeatures();
+    const news = selectorsFor(features, 'top_news');
+    const textNews = news.find((s) => s.includes('yt-formatted-string#subtitle:not(:empty)'));
+    assert.ok(textNews, 'must match plain-text-title news shelves via their non-empty subtitle');
+    assert.ok(textNews.startsWith('ytd-browse[page-subtype="home"] '), 'scoped to home feed so subscriptions shelves stay independent');
+    assert.ok(textNews.includes(':not([is-shorts])'), 'must not swallow Shorts shelves');
+    assert.ok(textNews.includes(':not(:has(ytd-post-renderer))'), 'must not swallow posts shelves');
+    const ads = selectorsFor(features, 'ads_playables');
+    assert.ok(ads.includes('.ytp-ad-player-overlay-layout__ad-info-container'));
+    assert.ok(ads.includes('.ytp-ad-player-overlay-layout__player-card-container'));
+    assert.ok(ads.includes('.ytp-ad-avatar-lockup-card'));
+    // Never hide the whole overlay layout: that also holds the skip button.
+    assert.ok(!ads.includes('.ytp-ad-player-overlay-layout'), 'ad overlay wrapper owns skip/preview controls');
   });
 });

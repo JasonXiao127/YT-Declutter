@@ -84,7 +84,11 @@ globalThis.YT_DCLTR_FEATURES = [
             'ytd-rich-section-renderer:has(#title[title*="top news" i])',
             'ytd-rich-section-renderer:has(#title[title*="breaking news" i])',
             'ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-news])',
-            'ytd-rich-shelf-renderer[is-news]'
+            'ytd-rich-shelf-renderer[is-news]',
+            // 2026 news shelves (e.g. "Breaking news") dropped is-news and
+            // title attributes: the title is plain text in span#title and
+            // the shelf is marked by a non-empty topic subtitle instead.
+            'ytd-browse[page-subtype="home"] ytd-rich-shelf-renderer:has(yt-formatted-string#subtitle:not(:empty)):not([is-shorts]):not(:has(ytd-post-renderer)):not(:has(ytd-backstage-post-renderer))'
         ]
     },
     {
@@ -103,8 +107,13 @@ globalThis.YT_DCLTR_FEATURES = [
             'ytd-rich-item-renderer:has(ytd-backstage-post-renderer)',
             'grid-shelf-view-model:has(ytd-post-renderer)',
             'grid-shelf-view-model:has(ytd-backstage-post-renderer)',
+            'ytd-shelf-renderer:has(ytd-post-renderer)',
+            'ytd-shelf-renderer:has(ytd-backstage-post-renderer)',
             'ytd-search ytd-shelf-renderer:has(ytd-post-renderer)',
             'ytd-search ytd-shelf-renderer:has(ytd-backstage-post-renderer)',
+            // Channel Posts tab content. Scoped to pages that render the
+            // channel tab bar, so a direct /post/<id> page keeps its post.
+            'ytd-browse:has(yt-tab-shape[tab-title="posts" i]) ytd-backstage-items',
             'yt-tab-shape[tab-title="posts" i]',
             'yt-flexible-actions-view-model button-view-model:has(a[aria-label="community" i])',
             'yt-flexible-actions-view-model > div:has(a[aria-label="community" i])'
@@ -161,6 +170,11 @@ globalThis.YT_DCLTR_FEATURES = [
             'ytd-promoted-video-renderer',
             'ytd-compact-promoted-video-renderer',
             'ytd-search-pyv-renderer',
+            // 2026 in-player ad overlay layout. Keep the skip/preview
+            // container visible; hide only the ad info strip and promo card.
+            '.ytp-ad-player-overlay-layout__ad-info-container',
+            '.ytp-ad-player-overlay-layout__player-card-container',
+            '.ytp-ad-avatar-lockup-card',
             'ytd-statement-banner-renderer',
             'ytd-banner-promo-renderer',
             'tp-yt-paper-toast#toast:has(yt-button-renderer#action-button a[href*="blocker"])'
